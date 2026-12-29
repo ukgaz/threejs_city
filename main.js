@@ -1383,6 +1383,11 @@ function placeStreetInstance(mesh, index, x, y, z, yaw = 0, sx = 1, sy = 1, sz =
   mesh.setMatrixAt(index, streetDummy.matrix);
 }
 
+// Sidewalk pads only exist inside the grid; outer-edge corners sit on the road plane.
+function streetY(x, z) {
+  return Math.max(Math.abs(x), Math.abs(z)) <= HALF + BLOCK / 2 ? BASE_Y : 0;
+}
+
 // Zebra crossings and glowing stop bars on all four approaches
 const STRIPE_OFFSETS = [-1.875, -1.125, -0.375, 0.375, 1.125, 1.875];
 const approaches = [];
@@ -1478,10 +1483,10 @@ const lampHoodMesh = makeStreetPart(lampHoodGeo, lampMetalMat, lampCorners.lengt
 const lampBulbMesh = makeStreetPart(lampBulbGeo, lampBulbMat, lampCorners.length);
 const lampPoolMesh = makeStreetPart(lampPoolGeo, lampPoolMat, lampCorners.length);
 lampCorners.forEach((l, i) => {
-  placeStreetInstance(lampPoleMesh, i, l.x, BASE_Y, l.z, l.yaw);
-  placeStreetInstance(lampArmMesh, i, l.x, BASE_Y, l.z, l.yaw);
-  placeStreetInstance(lampHoodMesh, i, l.x, BASE_Y, l.z, l.yaw);
-  placeStreetInstance(lampBulbMesh, i, l.x, BASE_Y, l.z, l.yaw);
+  placeStreetInstance(lampPoleMesh, i, l.x, streetY(l.x, l.z), l.z, l.yaw);
+  placeStreetInstance(lampArmMesh, i, l.x, streetY(l.x, l.z), l.z, l.yaw);
+  placeStreetInstance(lampHoodMesh, i, l.x, streetY(l.x, l.z), l.z, l.yaw);
+  placeStreetInstance(lampBulbMesh, i, l.x, streetY(l.x, l.z), l.z, l.yaw);
   placeStreetInstance(lampPoolMesh, i, l.x, 0.04, l.z, l.yaw);
 });
 
@@ -1512,16 +1517,20 @@ const LENS_COLORS = [0x2ecc71, 0xf0a020, 0xd93829]; // green, amber, red
 const lensColor = new THREE.Color();
 approaches.forEach((a, idx) => {
   const right = a.axis === 'x' ? a.dir : -a.dir;
-  const x = a.rX - a.dir * (ROAD / 2 + 0.55) + (a.axis === 'z' ? right * (ROAD / 2 + 0.55) : 0);
-  const z = a.rZ - a.dir * (ROAD / 2 + 0.55) + (a.axis === 'x' ? right * (ROAD / 2 + 0.55) : 0);
+  // Near-side right-hand corner: back along the travel axis, out to the right across it.
+  // The extra setback along the road keeps the signal clear of the corner street lamp.
+  const lateral = right * (ROAD / 2 + 0.55);
+  const back = -a.dir * (ROAD / 2 + 1.15);
+  const x = a.rX + (a.axis === 'x' ? back : lateral);
+  const z = a.rZ + (a.axis === 'z' ? back : lateral);
   const yaw = a.axis === 'x' ? -a.dir * Math.PI / 2 : (a.dir > 0 ? Math.PI : 0);
   a.signal = { x, z, yaw };
-  placeStreetInstance(signalPoleMesh, idx, x, BASE_Y, z, yaw);
-  placeStreetInstance(signalHousingMesh, idx, x, BASE_Y, z, yaw);
-  placeStreetInstance(signalVisorMesh, idx, x, BASE_Y, z, yaw);
+  placeStreetInstance(signalPoleMesh, idx, x, streetY(x, z), z, yaw);
+  placeStreetInstance(signalHousingMesh, idx, x, streetY(x, z), z, yaw);
+  placeStreetInstance(signalVisorMesh, idx, x, streetY(x, z), z, yaw);
   for (let l = 0; l < 3; l++) {
     const off = (1 - l) * 0.30;
-    placeStreetInstance(lensMesh, idx * 3 + l, x + Math.sin(yaw) * 0.14, BASE_Y + 3.12 + off, z + Math.cos(yaw) * 0.14, yaw);
+    placeStreetInstance(lensMesh, idx * 3 + l, x + Math.sin(yaw) * 0.14, streetY(x, z) + 3.12 + off, z + Math.cos(yaw) * 0.14, yaw);
   }
 });
 
