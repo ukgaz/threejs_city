@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEON GRID // Sector 07</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23050816'/%3E%3Cpath d='M6 26V10h6v16M14 26V4h7v22M23 26v-9h4v9' fill='%2300e5ff'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --cyan: #00e5ff;
+      --magenta: #ff2bd6;
+      --amber: #ffb340;
+      --panel: rgba(8, 12, 28, 0.72);
+      --border: rgba(0, 229, 255, 0.28);
+      --text: #dbe9ff;
+      --muted: #7f93b8;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #03050e;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    }
+
+    canvas { display: block; }
+
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .panel {
+      pointer-events: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 0 28px rgba(0, 229, 255, 0.08), inset 0 0 20px rgba(0, 229, 255, 0.03);
+    }
+
+    #brand {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      padding: 14px 18px;
+      border-left: 3px solid var(--cyan);
+    }
+
+    #brand h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 0.18em;
+      color: #eafcff;
+      text-shadow: 0 0 14px rgba(0, 229, 255, 0.7);
+    }
+
+    #brand h1 span { color: var(--magenta); }
+
+    #brand p {
+      margin: 6px 0 0;
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      color: var(--muted);
+    }
+
+    #controls {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 236px;
+      padding: 16px;
+    }
+
+    .section-title {
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      color: var(--cyan);
+      margin: 0 0 12px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .row {
+      margin-bottom: 13px;
+    }
+
+    .row label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .row label output { color: var(--text); }
+
+    input[type="range"] {
+      width: 100%;
+      height: 3px;
+      appearance: none;
+      background: rgba(0, 229, 255, 0.2);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      appearance: none;
+      width: 11px;
+      height: 11px;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+      border: 0;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 11px;
+      height: 11px;
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+      border: 0;
+      border-radius: 0;
+      cursor: pointer;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-top: 14px;
+    }
+
+    button {
+      font: inherit;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--text);
+      background: rgba(0, 229, 255, 0.07);
+      border: 1px solid rgba(0, 229, 255, 0.3);
+      padding: 8px 4px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    button:hover {
+      background: rgba(0, 229, 255, 0.18);
+      border-color: var(--cyan);
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.25);
+    }
+
+    button.active {
+      color: #041018;
+      background: var(--cyan);
+      border-color: var(--cyan);
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.5);
+    }
+
+    button.wide { grid-column: span 2; }
+
+    #hint {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      padding: 10px 14px;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+    }
+
+    #hint b { color: var(--cyan); font-weight: 400; }
+
+    #info {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      width: 236px;
+      padding: 14px 16px;
+      border-left: 3px solid var(--magenta);
+      transition: opacity 0.2s, transform 0.2s;
+    }
+
+    #info.hidden {
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+    }
+
+    #info h2 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      letter-spacing: 0.14em;
+      color: #fff;
+      text-shadow: 0 0 10px rgba(255, 43, 214, 0.6);
+    }
+
+    #info dl {
+      margin: 0;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 5px 12px;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+    }
+
+    #info dt { color: var(--muted); }
+    #info dd { margin: 0; text-align: right; color: var(--text); }
+    #info .swatch {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      margin-left: 5px;
+      vertical-align: middle;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    #loading {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: #03050e;
+      color: var(--cyan);
+      font-size: 12px;
+      letter-spacing: 0.3em;
+      transition: opacity 0.5s;
+    }
+
+    #loading.done { opacity: 0; pointer-events: none; }
+
+    /* Walk mode overlay */
+    #walk-overlay { display: none; }
+
+    body.walk-mode #walk-overlay { display: block; }
+    body.walk-mode #hint { display: none; }
+    body.walk-mode canvas { cursor: crosshair; }
+    body.walk-mode.walk-unlocked canvas { cursor: grab; }
+
+    #crosshair {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      transform: translate(-50%, -50%);
+    }
+
+    #crosshair::before, #crosshair::after {
+      content: "";
+      position: absolute;
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+
+    #crosshair::before { left: 6px; top: 0; width: 2px; height: 14px; }
+    #crosshair::after { top: 6px; left: 0; height: 2px; width: 14px; }
+
+    #walk-hint {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 16px;
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    #walk-hint b { color: var(--cyan); font-weight: 400; }
+
+    #walk-resume {
+      display: none;
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, 32px);
+      padding: 12px 18px;
+      text-align: center;
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      line-height: 1.8;
+      color: var(--cyan);
+    }
+
+    #walk-resume small { color: var(--muted); font-size: 9px; }
+    body.walk-mode.walk-unlocked #walk-resume { display: block; }
+
+    @media (max-width: 680px) {
+      #controls { width: 190px; top: auto; bottom: 62px; right: 12px; padding: 12px; }
+      #brand { top: 12px; left: 12px; padding: 10px 12px; }
+      #brand h1 { font-size: 15px; }
+      #hint { bottom: 12px; left: 12px; max-width: 55%; font-size: 9px; }
+      #info { bottom: 12px; right: 12px; width: 190px; }
+      #walk-hint { bottom: 12px; font-size: 8px; padding: 8px 10px; white-space: normal; }
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="hud">
+    <header id="brand" class="panel">
+      <h1>NEON GRID <span>// 07</span></h1>
+      <p>PROCEDURAL METROPOLIS · THREE.JS</p>
+    </header>
+
+    <aside id="controls" class="panel">
+      <div class="section-title"><span>SYSTEM CONTROL</span><span>◉ ONLINE</span></div>
+
+      <div class="row">
+        <label for="bloom">NEON BLOOM <output id="bloom-val">0.85</output></label>
+        <input id="bloom" type="range" min="0" max="2.2" step="0.05" value="0.85" />
+      </div>
+      <div class="row">
+        <label for="traffic">TRAFFIC FLOW <output id="traffic-val">1.0x</output></label>
+        <input id="traffic" type="range" min="0" max="3" step="0.1" value="1" />
+      </div>
+      <div class="row">
+        <label for="fog">ATMOSPHERE <output id="fog-val">0.011</output></label>
+        <input id="fog" type="range" min="0" max="0.028" step="0.001" value="0.011" />
+      </div>
+
+      <div class="buttons">
+        <button id="mood" type="button">MOOD: MIDNIGHT</button>
+        <button id="orbit" type="button">AUTO-ORBIT</button>
+        <button id="regen" type="button">REGENERATE</button>
+        <button id="reset" type="button">RESET VIEW</button>
+        <button id="walk-mode" class="wide" type="button">WALK MODE</button>
+      </div>
+    </aside>
+
+    <div id="hint" class="panel">
+      <b>DRAG</b> ORBIT · <b>SCROLL</b> ZOOM · <b>CLICK</b> INSPECT TOWER
+    </div>
+
+    <div id="info" class="panel hidden">
+      <h2 id="info-name">TOWER 00-A</h2>
+      <dl>
+        <dt>SECTOR</dt><dd id="info-sector">--</dd>
+        <dt>HEIGHT</dt><dd id="info-height">--</dd>
+        <dt>FLOORS</dt><dd id="info-floors">--</dd>
+        <dt>NEON</dt><dd id="info-neon">--<span id="info-swatch" class="swatch"></span></dd>
+        <dt>STATUS</dt><dd>ONLINE</dd>
+      </dl>
+    </div>
+
+    <div id="walk-overlay">
+      <div id="crosshair"></div>
+      <div id="walk-hint" class="panel">
+        <b>WASD / ARROWS</b> MOVE · <b>SHIFT</b> SPRINT · <b>MOUSE</b> LOOK · <b>ESC</b> RELEASE / EXIT
+      </div>
+      <div id="walk-resume" class="panel">
+        CLICK TO RESUME MOUSE LOOK<br /><small>ESC TO EXIT WALK MODE</small>
+      </div>
+    </div>
+
+    <div id="loading">INITIALIZING GRID...</div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
